@@ -20,16 +20,23 @@ package de.sfuhrm.schrumpf.business;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.Iterator;
 import java.util.Objects;
 import java.util.concurrent.Callable;
+import javax.imageio.IIOImage;
+import javax.imageio.IIOException;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
+import javax.imageio.ImageTypeSpecifier;
 import javax.imageio.ImageWriter;
+import javax.imageio.metadata.IIOMetadata;
+import javax.imageio.metadata.IIOMetadataNode;
 import javax.imageio.stream.ImageInputStream;
 import javax.imageio.stream.ImageOutputStream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.w3c.dom.NodeList;
 
 /**
  * Resizes a single image.
@@ -38,6 +45,9 @@ import org.slf4j.LoggerFactory;
 public class FileCallable implements Callable<FileCallable> {
     
     private final static Logger LOGGER = LoggerFactory.getLogger(FileCallable.class);
+    private static final String JPEG_METADATA_FORMAT = "javax_imageio_jpeg_image_1.0";
+    private static final String APP1_MARKER = "225";
+    private static final byte[] EXIF_HEADER = {'E', 'x', 'i', 'f', 0, 0};
     
     /** The input file to operate on. */
     private final File file;
@@ -111,9 +121,10 @@ public class FileCallable implements Callable<FileCallable> {
                         throw new SkippedException("Skipping already existing image file " + target.getAbsolutePath());
                     }
                     
+                    IIOMetadata metadata = copyJpegExif(imageReader, imageWriter, scaled);
                     try (ImageOutputStream imageOutputStream = ImageIO.createImageOutputStream(target)) {
                         imageWriter.setOutput(imageOutputStream);
-                        imageWriter.write(scaled);
+                        imageWriter.write(null, new IIOImage(scaled, null, metadata), null);
                     }
                 } else {
                     LOGGER.warn("Found no image writer for '{}'", file.getAbsolutePath());
@@ -135,5 +146,53 @@ public class FileCallable implements Callable<FileCallable> {
         }
 
         return this;
+    }
+
+    private static IIOMetadata copyJpegExif(ImageReader reader, ImageWriter writer,
+            BufferedImage image) throws IOException {
+        if (!"JPEG".equalsIgnoreCase(reader.getFormatName())
+                || Arrays.stream(writer.getOriginatingProvider().getFormatNames())
+                        .noneMatch("JPEG"::equalsIgnoreCase)) {
+            return null;
+        }
+
+        IIOMetadata source;
+        try {
+            source = reader.getImageMetadata(0);
+        } catch (IIOException e) {
+            // Some JPEGs have readable pixels but invalid metadata.
+            LOGGER.debug("Could not read JPEG metadata", e);
+            return null;
+        }
+        if (source == null || !JPEG_METADATA_FORMAT.equals(source.getNativeMetadataFormatName())) {
+            return null;
+        }
+
+        IIOMetadataNode sourceTree = (IIOMetadataNode) source.getAsTree(JPEG_METADATA_FORMAT);
+        NodeList markers = sourceTree.getElementsByTagName("unknown");
+        for (int i = 0; i < markers.getLength(); i++) {
+            IIOMetadataNode marker = (IIOMetadataNode) markers.item(i);
+            if (APP1_MARKER.equals(marker.getAttribute("MarkerTag"))
+                    && marker.getUserObject() instanceof byte[] payload
+                    && payload.length >= EXIF_HEADER.length
+                    && Arrays.equals(payload, 0, EXIF_HEADER.length, EXIF_HEADER, 0, EXIF_HEADER.length)) {
+                IIOMetadata destination = writer.getDefaultImageMetadata(
+                        ImageTypeSpecifier.createFromRenderedImage(image), null);
+                if (destination == null || destination.isReadOnly()
+                        || !JPEG_METADATA_FORMAT.equals(destination.getNativeMetadataFormatName())) {
+                    return null;
+                }
+
+                // Keep the metadata generated for the resized pixels and add only EXIF.
+                IIOMetadataNode tree = (IIOMetadataNode) destination.getAsTree(JPEG_METADATA_FORMAT);
+                IIOMetadataNode exif = new IIOMetadataNode("unknown");
+                exif.setAttribute("MarkerTag", APP1_MARKER);
+                exif.setUserObject(payload);
+                tree.getElementsByTagName("markerSequence").item(0).appendChild(exif);
+                destination.setFromTree(JPEG_METADATA_FORMAT, tree);
+                return destination;
+            }
+        }
+        return null;
     }
 }
