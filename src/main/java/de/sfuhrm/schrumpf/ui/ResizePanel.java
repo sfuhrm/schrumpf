@@ -74,7 +74,10 @@ public class ResizePanel extends javax.swing.JPanel {
 
         jLabelPreferredWidth.setText(bundle.getString("ResizePanel.jLabelPreferredWidth.text")); // NOI18N
         jLabelPreferredWidth.setName("jLabelPreferredWidth"); // NOI18N
-        add(jLabelPreferredWidth, new java.awt.GridBagConstraints());
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.LINE_END;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 0, 6);
+        add(jLabelPreferredWidth, gridBagConstraints);
 
         jSpinnerPreferredWidth.setModel(new javax.swing.SpinnerNumberModel(9999, 0, null, 1));
         jSpinnerPreferredWidth.setToolTipText(bundle.getString("ResizePanel.jSpinnerPreferredWidth.toolTipText")); // NOI18N
@@ -92,7 +95,10 @@ public class ResizePanel extends javax.swing.JPanel {
 
         jLabelPreferredHeight.setText(bundle.getString("ResizePanel.jLabelPreferredHeight.text")); // NOI18N
         jLabelPreferredHeight.setName("jLabelPreferredHeight"); // NOI18N
-        add(jLabelPreferredHeight, new java.awt.GridBagConstraints());
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.LINE_END;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 0, 6);
+        add(jLabelPreferredHeight, gridBagConstraints);
 
         jSpinnerPreferredHeight.setModel(new javax.swing.SpinnerNumberModel(9999, 0, null, 1));
         jSpinnerPreferredHeight.setToolTipText(bundle.getString("ResizePanel.jSpinnerPreferredHeight.toolTipText")); // NOI18N
@@ -110,7 +116,10 @@ public class ResizePanel extends javax.swing.JPanel {
 
         jLabelPresets.setText(bundle.getString("ResizePanel.jLabelPresets.text")); // NOI18N
         jLabelPresets.setName("jLabelPresets"); // NOI18N
-        add(jLabelPresets, new java.awt.GridBagConstraints());
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.LINE_END;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 0, 6);
+        add(jLabelPresets, gridBagConstraints);
 
         jComboBoxVideoStandardFormats.setModel(new javax.swing.DefaultComboBoxModel(VideoStandardFormat.values()));
         jComboBoxVideoStandardFormats.setToolTipText(bundle.getString("ResizePanel.jComboBoxVideoStandardFormats.toolTipText")); // NOI18N
@@ -142,7 +151,10 @@ public class ResizePanel extends javax.swing.JPanel {
                 jCheckBoxKeepAspectActionPerformed(evt);
             }
         });
-        add(jCheckBoxKeepAspect, new java.awt.GridBagConstraints());
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridwidth = java.awt.GridBagConstraints.REMAINDER;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        add(jCheckBoxKeepAspect, gridBagConstraints);
 
         bindingGroup.bind();
     }// </editor-fold>//GEN-END:initComponents
